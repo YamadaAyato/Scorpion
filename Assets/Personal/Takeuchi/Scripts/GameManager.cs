@@ -98,6 +98,8 @@ public class GameManager : MonoBehaviour
     private Coroutine _stageCueCoroutine;
     private StageLayout _stageInstance;
     private MatchBackground _matchBackground;
+    private Vector2 _playerOneLosePosition;
+    private Vector2 _playerTwoLosePosition;
 
     /// <summary>
     ///     指定されたプレイヤーが復活待ちかどうかを取得する
@@ -184,6 +186,10 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;
+        _playerOneLosePosition = __playerOneLoseImage != null
+            ? __playerOneLoseImage.rectTransform.anchoredPosition : Vector2.zero;
+        _playerTwoLosePosition = __playerTwoLoseImage != null
+            ? __playerTwoLoseImage.rectTransform.anchoredPosition : Vector2.zero;
         if (_gimmickManager == null)
         {
             TryGetComponent(out _gimmickManager);
@@ -192,7 +198,7 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        UpdateResultImages(0);
+        UpdateResultImages(null);
         StartMatch();
     }
 
@@ -532,17 +538,32 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    ///     勝者と敗者の画像を更新し、引き分け時は両方を隠す
+    ///     勝敗に対応する画像を表示し、引き分け時は両者を中央に並べる
     /// </summary>
-    private void UpdateResultImages(int winner)
+    private void UpdateResultImages(int? winner)
     {
+        bool isDraw = winner == 0;
         SetResultImageVisible(__playerOneWinImage, winner == 1);
-        SetResultImageVisible(__playerTwoLoseImage, winner == 1);
         SetResultImageVisible(__playerTwoWinImage, winner == 2);
-        SetResultImageVisible(__playerOneLoseImage, winner == 2);
+        SetResultLoseImage(__playerOneLoseImage, winner == 2 || isDraw,
+            isDraw ? new Vector2(-100f, -30f) : _playerOneLosePosition);
+        SetResultLoseImage(__playerTwoLoseImage, winner == 1 || isDraw,
+            isDraw ? new Vector2(100f, -30f) : _playerTwoLosePosition);
         if (_resultLoseLabel != null)
         {
-            _resultLoseLabel.SetActive(winner != 0);
+            _resultLoseLabel.SetActive(winner is 1 or 2);
+        }
+    }
+
+    /// <summary>
+    ///     敗者画像を勝敗に合わせた位置と表示状態に更新する
+    /// </summary>
+    private static void SetResultLoseImage(Image image, bool isVisible, Vector2 position)
+    {
+        if (image != null)
+        {
+            image.rectTransform.anchoredPosition = position;
+            image.enabled = isVisible;
         }
     }
 
@@ -552,14 +573,8 @@ public class GameManager : MonoBehaviour
     private static void SetResultImageVisible(Image image, bool isVisible)
     {
         if (image != null)
-======        if (winner == 2) 
         {
             image.enabled = isVisible;
-        }
-        else
-        {
-            __playerOneLoseImage.enabled=true ;
-            __playerTwoLoseImage.enabled=true ;
         }
     }
 }
