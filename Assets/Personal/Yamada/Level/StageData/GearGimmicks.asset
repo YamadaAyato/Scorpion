@@ -29,7 +29,7 @@ MonoBehaviour:
     _weight: 1
   _rushEntries:
   - _definition: {fileID: 11400000, guid: b72477efd5db5b24d873f1a778170a4b, type: 2}
-    _weight: 4
+    _weight: 3
   - _definition: {fileID: 11400000, guid: ed43c99f8fc09794985c2b6f26d89595, type: 2}
     _weight: 2
   - _definition: {fileID: 11400000, guid: 8b8aa45ec5a26624d8525c38742aa944, type: 2}

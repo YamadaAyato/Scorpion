@@ -123,9 +123,9 @@ public class UIManager : MonoBehaviour
             if (canvas != null)
             {
                 _playerOneIndicator = new PlayerIndicator(canvas, _stageCueText.font, _gameManager.PlayerOneObject,
-                    "Player1", new Color(1f, 0.42f, 0.68f));
+                    "Player1", new Color(0.36f, 0.74f, 1f));
                 _playerTwoIndicator = new PlayerIndicator(canvas, _stageCueText.font, _gameManager.PlayerTwoObject,
-                    "Player2", new Color(0.36f, 0.74f, 1f));
+                    "Player2", new Color(1f, 0.42f, 0.68f));
                 _gimmickNotice = new GimmickNotice(canvas, _stageCueText.font);
                 _scoreMultiplierNotice = new GimmickNotice(canvas, _stageCueText.font, emphasize: true);
             }
