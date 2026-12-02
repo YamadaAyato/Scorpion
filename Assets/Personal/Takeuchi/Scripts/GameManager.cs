@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Scorpion.Audio;
 using Scorpion.Gimmicks;
 using Scorpion.UI;
 using UnityEngine;
@@ -79,6 +80,8 @@ public class GameManager : MonoBehaviour
     private Image __playerTwoWinImage;
     [SerializeField, Tooltip("2Pの敗北2D画像")]
     private Image __playerTwoLoseImage;
+    [SerializeField, Tooltip("リザルトで敗者の画像に添えるラベル")]
+    private GameObject _resultLoseLabel;
     [SerializeField, Tooltip("試合で使用するステージを進行順に並べる")]
     private List<StageDefinition> _stages = new();
     [SerializeField, Tooltip("落下から復活までの待ち時間（秒）")]
@@ -95,6 +98,8 @@ public class GameManager : MonoBehaviour
     private Coroutine _stageCueCoroutine;
     private StageLayout _stageInstance;
     private MatchBackground _matchBackground;
+    private Vector2 _playerOneLosePosition;
+    private Vector2 _playerTwoLosePosition;
 
     /// <summary>
     ///     指定されたプレイヤーが復活待ちかどうかを取得する
@@ -181,6 +186,10 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;
+        _playerOneLosePosition = __playerOneLoseImage != null
+            ? __playerOneLoseImage.rectTransform.anchoredPosition : Vector2.zero;
+        _playerTwoLosePosition = __playerTwoLoseImage != null
+            ? __playerTwoLoseImage.rectTransform.anchoredPosition : Vector2.zero;
         if (_gimmickManager == null)
         {
             TryGetComponent(out _gimmickManager);
@@ -189,11 +198,8 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        UpdateResultImages(null);
         StartMatch();
-        __playerOneLoseImage.enabled=false;
-        __playerOneWinImage.enabled=false;
-        __playerTwoLoseImage.enabled=false;
-        __playerTwoWinImage.enabled=false;
     }
 
     private void OnDisable()
@@ -226,6 +232,7 @@ public class GameManager : MonoBehaviour
     {
         if (IsMatchActive)
         {
+            AudioManager.Instance?.PlayBGM($"music_stage{CurrentStageIndex + 1}_fast");
             OnGimmickRushStarted?.Invoke(CurrentStageIndex, _stages[CurrentStageIndex]);
         }
     }
@@ -239,6 +246,7 @@ public class GameManager : MonoBehaviour
 
         int nextStageIndex = CurrentStageIndex + 1;
         StopStage();
+        AudioManager.Instance?.StopBGM();
         OnStageCueChanged?.Invoke("FINISH");
         _stageCueCoroutine = StartCoroutine(AdvanceAfterFinish(nextStageIndex));
     }
@@ -325,6 +333,7 @@ public class GameManager : MonoBehaviour
         }
 
         // カウントだけでなく START の表示中も入力を止め、表示が消えてから試合を進める
+        AudioManager.Instance?.PlayBGM($"music_stage{CurrentStageIndex + 1}_normal");
         OnStageCueChanged?.Invoke("START");
         yield return new WaitForSeconds(0.5f);
         _stageCueCoroutine = null;
@@ -524,21 +533,48 @@ public class GameManager : MonoBehaviour
         ScoreManager score = ScoreManager.Instance;
         int winner = score.PlayerOneScore == score.PlayerTwoScore ? 0
             : score.PlayerOneScore > score.PlayerTwoScore ? 1 : 2;
+        UpdateResultImages(winner);
         OnMatchFinished?.Invoke(winner);
-        if (winner == 1)
+    }
+
+    /// <summary>
+    ///     勝敗に対応する画像を表示し、引き分け時は両者を中央に並べる
+    /// </summary>
+    private void UpdateResultImages(int? winner)
+    {
+        bool isDraw = winner == 0;
+        SetResultImageVisible(__playerOneWinImage, winner == 1);
+        SetResultImageVisible(__playerTwoWinImage, winner == 2);
+        SetResultLoseImage(__playerOneLoseImage, winner == 2 || isDraw,
+            isDraw ? new Vector2(-100f, -30f) : _playerOneLosePosition);
+        SetResultLoseImage(__playerTwoLoseImage, winner == 1 || isDraw,
+            isDraw ? new Vector2(100f, -30f) : _playerTwoLosePosition);
+        if (_resultLoseLabel != null)
         {
-            __playerOneWinImage.enabled=true;
-            __playerTwoLoseImage.enabled=true;
+            _resultLoseLabel.SetActive(winner is 1 or 2);
         }
-        if (winner == 2) 
+    }
+
+    /// <summary>
+    ///     敗者画像を勝敗に合わせた位置と表示状態に更新する
+    /// </summary>
+    private static void SetResultLoseImage(Image image, bool isVisible, Vector2 position)
+    {
+        if (image != null)
         {
-            __playerTwoWinImage.enabled = true;
-            __playerOneLoseImage.enabled = true;
+            image.rectTransform.anchoredPosition = position;
+            image.enabled = isVisible;
         }
-        else
+    }
+
+    /// <summary>
+    ///     シーンに設定されているリザルト画像の表示を切り替える
+    /// </summary>
+    private static void SetResultImageVisible(Image image, bool isVisible)
+    {
+        if (image != null)
         {
-            __playerOneLoseImage.enabled=true ;
-            __playerTwoLoseImage.enabled=true ;
+            image.enabled = isVisible;
         }
     }
 }
